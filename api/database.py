@@ -1,5 +1,4 @@
 import sqlite3
-from collections import defaultdict
 
 from api.settings import ParametersAPI
 
@@ -43,13 +42,13 @@ class Where:
         return self.clauses == []
 
     def sql(self):
-        return "WHERE " + " AND ".join(self.clauses)
+        return " WHERE " + " AND ".join(self.clauses)
 
     def parameters(self):
         return self.params
 
-# TODO : Harmonize queries, keep one per table handling joins in each of them.
-# TODO : Add manga queries
+OFFSET_DEFAULT_LIMIT = 100 # Limit used when an offset is given without a limit
+
 
 def query_users(conn, username:str|None =None, gender:str|None=None, location:str|None=None, min_entries:int|None=None, max_entries:int|None=None, min_birthday:int|None=None, max_birthday:int|None=None,
     #filtering options
@@ -58,7 +57,7 @@ def query_users(conn, username:str|None =None, gender:str|None=None, location:st
     order_by_rating:bool=False, limit:int|None=None, offset:int|None=None, counting:bool=False) -> list | int:
 
     """
-        Method to query for ratings rows from the database.
+        Method to query for users rows from the database.
 
         :param username: username of the user who's searched
         :type username: str | None
@@ -78,7 +77,7 @@ def query_users(conn, username:str|None =None, gender:str|None=None, location:st
         :param min_birthday: minimum birthday year for the user searched
         :type min_birthday: int | None
 
-        :param max_birthday: minimum birthday year for the user searched
+        :param max_birthday: maximum birthday year for the user searched
         :type max_birthday: int | None
 
         :param manga_id: id of a manga that should be in the entries of the users queried
@@ -86,45 +85,46 @@ def query_users(conn, username:str|None =None, gender:str|None=None, location:st
 
         :param min_score: minimum score required for the ratings of entries for the users queried
         :type min_score: int | None
-        
+
         :param max_score: maximum score required for the ratings of the entries for the users queried
         :type max_score: int | None
 
         :param status: reading status of the entries in the list of the users queried
         :type status: str | None
 
-        :param genres: list of genres that the manga(s) should possess (This query imply a join between the manga and manga_genres tables)
+        :param genres: list of genre ids, users must have at least one entry whose manga has one of these genres.
+            Entry filters (manga_id, scores, status, genres) all apply to the same entry.
         :type genres: list
 
-        :param full: boolean variable to indicate if every information from every tables should be fetched.
-        :type full: bool
+        :param order_by_rating: order the users by their number of entries (descending)
+        :type order_by_rating: bool
+
+        :param limit: maximum number of users returned
+        :type limit: int | None
+
+        :param offset: number of users skipped
+        :type offset: int | None
 
         :param counting: boolean variable to indicate if the query should return the count of result or not
-        :type genres: bool
+        :type counting: bool
 
-        :param limit: numerical limit for the likely answers
-        :type limit: int
-    
-        :return: List of the manga(s) queried or count
+        :return: List of the user(s) queried or count
         :rtype: list | int
-    """
 
-    # TODO : Expand dynamic query building to add JOIN tables. (users having completed or read certain mangas | users h)
+        :raises UserNotFoundException: if a username is given and doesn't exist
+    """
     if genres is None:
         genres = []
+
+    if offset is not None and limit is None: # SQLite needs a LIMIT to use an OFFSET
+        limit = OFFSET_DEFAULT_LIMIT
+
     target = "COUNT(DISTINCT u.user_id)" if counting else "DISTINCT u.*"
-    query = f"""SELECT {target} FROM users u """
+    query = f"SELECT {target} FROM users u"
 
-    joins = []
-    constraints = []
-
-    if (manga_id or status or max_score or min_score):
-        joins.append("JOIN entries e ON u.user_id = e.user_id ")
-
-    if genres:
-        if not(manga_id or status or max_score or min_score):
-            joins.append("JOIN entries e ON u.user_id = e.user_id ")
-        joins.append("JOIN manga_genres m ON e.manga_id = m.manga_id ")
+    entry_filters = (manga_id, min_score, max_score, status)
+    if genres or any(value is not None for value in entry_filters):
+        query += " JOIN entries e ON u.user_id = e.user_id"
 
     constraints = Where()
     constraints.add("u.username = ?", username)
@@ -135,39 +135,32 @@ def query_users(conn, username:str|None =None, gender:str|None=None, location:st
     constraints.add("u.gender = ?", gender)
     constraints.add("u.location = ?", location)
     constraints.add("e.manga_id = ?", manga_id)
-    constraints.add("u.location = ?", location)
     constraints.add("e.score >= ?", min_score)
     constraints.add("e.score <= ?", max_score)
     constraints.add("e.status = ?", status)
-    constraints.add("({})".format(" OR ".join(["m.genre_id = ?" for i in range (len(genres))])), genres)
-
-    if joins:
-        query += " " + " ".join(joins)
+    constraints.add("e.manga_id IN (SELECT manga_id FROM manga_genres WHERE genre_id IN ({}))".format(", ".join("?" for genre in genres)), genres)
 
     if not(constraints.empty()):
         query += constraints.sql()
 
-    if not counting:
-        if limit is not None:
-            query += " LIMIT ?"
-            constraints.params.append(limit)
+    if counting:
+        return conn.execute(query, tuple(constraints.params)).fetchone()[0]
 
-        if offset is not None:
-            query += " OFFSET ?"
-            constraints.params.append(offset)
+    query += " ORDER BY u.entries DESC, u.user_id" if order_by_rating else " ORDER BY u.user_id"
+    if limit is not None:
+        query += " LIMIT ?"
+        constraints.params.append(limit)
 
-    if order_by_rating:
-        query += "ORDER BY "
-        constraints.param.append("u.entries DESC ")
+    if offset is not None:
+        query += " OFFSET ?"
+        constraints.params.append(offset)
 
-    users = conn.execute(query, tuple(constraints.params)).fetchall()
+    users = [dict(u) for u in conn.execute(query, tuple(constraints.params)).fetchall()]
 
-    if users is not None:
-        return (users[0][target] if counting else [dict(u) for u in users])
-    else:
+    if username is not None and users == []:
         raise UserNotFoundException
+    return users
 
-#TODO: Rewrite the query logic for genres
 def query_ratings(conn, username:str|None=None, manga_id:int|None=None, min_score:int|None=None, max_score:int|None=None, status=None,
         #join trigerring options
         gender:str|None=None, location:str|None=None, min_entries:int|None=None, max_entries:int|None=None, min_birthday:int|None=None, max_birthday:int|None=None, genres=None,
@@ -187,16 +180,16 @@ def query_ratings(conn, username:str|None=None, manga_id:int|None=None, min_scor
 
         :param min_score: minimum score required for the ratings of the entries queried
         :type min_score: int | None
-        
+
         :param max_score: maximum score required for the ratings of the entries queried
         :type max_score: int | None
 
         :param gender: gender of the user for the entries queried
         :type gender: str | None
-            
+
         :param location: location of the user for the entries queried
         :type location: str | None
-        
+
         :param min_entries: minimum amount of entries required for the user of the entries queried
         :type min_entries: int | None
 
@@ -206,63 +199,77 @@ def query_ratings(conn, username:str|None=None, manga_id:int|None=None, min_scor
         :param min_birthday: minimum birthday year for the user of the entries queried
         :type min_birthday: int | None
 
-        :param max_birthday: minimum birthday year for the user of the entries queried
+        :param max_birthday: maximum birthday year for the user of the entries queried
         :type max_birthday: int | None
-        
+
         :param media_type: type of the media(s) queried
-        :type media_type: int | None
+        :type media_type: str | None
 
         :param status: reading status of the entry queried
         :type status: str | None
 
-        :param pbulishing_status: publishing status of the manga for the entries queried
-        :type pbulishing_status: str | None
-        
+        :param publishing_status: publishing status of the manga for the entries queried
+        :type publishing_status: str | None
+
         :param min_mean: minimum mean thereshold applied to the query
         :type min_mean: int | None
 
-        :param min_mean: maximum mean thereshold applied to the query
-        :type min_mean: int | None
+        :param max_mean: maximum mean thereshold applied to the query
+        :type max_mean: int | None
 
-        :param genres: list of genres that the manga(s) should possess (This query imply a join between the manga and manga_genres tables)
+        :param genres: list of genre ids, the manga of the entries must have at least one of them
         :type genres: list
 
-        :param full: boolean variable to indicate if every information from every tables should be fetched.
+        :param full: if True, each entry holds a "manga" object (manga information and its genres) instead of the manga_id.
         :type full: bool
 
         :param counting: boolean variable to indicate if the query should return the count of result or not
-        :type genres: bool
+        :type counting: bool
 
-        :param limit: numerical limit for the likely answers
-        :type limit: int
-    
-        :return: List of the manga(s) queried or count
+        :param limit: maximum number of entries returned
+        :type limit: int | None
+
+        :param offset: number of entries skipped
+        :type offset: int | None
+
+        :return: List of the entries queried or count
         :rtype: list | int
+
+        :raises UserNotFoundException: if a username is given and doesn't exist
+        :raises MangaNotFoundException: if a manga id is given and doesn't exist
     """
     if genres is None:
         genres = []
-    query = "SELECT COUNT(*) FROM entries e " if counting else "SELECT * FROM entries e "
+
+    if offset is not None and limit is None: # SQLite needs a LIMIT to use an OFFSET
+        limit = OFFSET_DEFAULT_LIMIT
 
     constraints = Where()
-    genres_fetched = False
-    joins = []
     if username is not None:
         req_id = conn.execute("SELECT user_id FROM users WHERE username = ?", (username,)).fetchone()
         if req_id is None :
             raise UserNotFoundException
-        id = req_id[0]
+        constraints.add("e.user_id = ?", req_id[0])
 
-        constraints.add("e.user_id = ?", id)
+    if manga_id is not None and conn.execute("SELECT 1 FROM manga WHERE manga_id = ?", (manga_id,)).fetchone() is None:
+        raise MangaNotFoundException
 
-    if (username or gender or location or min_entries or max_entries or min_birthday or max_birthday or full):
-        joins.append("JOIN users u ON u.user_id = e.user_id ")
+    user_filters = (gender, location, min_entries, max_entries, min_birthday, max_birthday)
+    manga_filters = (min_mean, max_mean, media_type, publishing_status)
+    join_users = any(value is not None for value in user_filters)
+    join_manga = full or any(value is not None for value in manga_filters) # full: keeps only the entries whose manga exists
 
-    if genres != [] or full:
-        joins.append("JOIN manga_genres mg ON e.manga_id = mg.manga_id ")
-        genres_fetched = True
+    if counting:
+        target = "COUNT(*)"
+    else:
+        # Only the entries columns are returned: the users and manga joins are only used for filtering (WHERE)
+        target = "e.*"
 
-    if (publishing_status or min_mean or max_mean or media_type or full):
-        joins.append("JOIN manga m ON e.manga_id = m.manga_id ")
+    query = f"SELECT {target} FROM entries e"
+    if join_users:
+        query += " JOIN users u ON u.user_id = e.user_id"
+    if join_manga:
+        query += " JOIN manga m ON e.manga_id = m.manga_id"
 
     constraints.add("e.score >= ?", min_score)
     constraints.add("e.score <= ?", max_score)
@@ -276,112 +283,83 @@ def query_ratings(conn, username:str|None=None, manga_id:int|None=None, min_scor
     constraints.add("u.location = ?", location)
     constraints.add("m.mean_score >= ?", min_mean)
     constraints.add("m.mean_score <= ?", max_mean)
-    constraints.add("m.media_type <= ?", media_type)
+    constraints.add("m.media_type = ?", media_type)
     constraints.add("m.status = ?", publishing_status)
-    constraints.add("({})".format(" OR ".join(["m.genre_id = ?" for i in range (len(genres))])), genres)
-
-    if joins:
-        query += " " + " ".join(joins)
+    constraints.add("e.manga_id IN (SELECT manga_id FROM manga_genres WHERE genre_id IN ({}))".format(", ".join("?" for genre in genres)), genres)
 
     if not(constraints.empty()):
         query += constraints.sql()
 
-    if not counting:
-        if limit is not None:
-            query += " LIMIT ?"
-            constraints.params.append(limit)
+    if counting:
+        return conn.execute(query, tuple(constraints.params)).fetchone()[0]
 
-        if offset is not None:
-            query += " OFFSET ?"
-            constraints.params.append(offset)
+    query += " ORDER BY e.user_id, e.manga_id"
+    if limit is not None:
+        query += " LIMIT ?"
+        constraints.params.append(limit)
 
-    ratings = conn.execute(query, tuple(constraints.params)).fetchall()
+    if offset is not None:
+        query += " OFFSET ?"
+        constraints.params.append(offset)
 
-    if joins:
-        if genres_fetched:
-            grouped_data = defaultdict(list)
-            for rating in ratings:
-                grouped_data[(rating['user_id'], rating['manga_id'])].append(dict(rating))
+    ratings = [dict(r) for r in conn.execute(query, tuple(constraints.params)).fetchall()]
 
-            genre_map = {genre['genre_id'] : genre['genre_name'] for genre in query_genres(conn)}
+    if not full:
+        return ratings
 
-            res = [{'user_id' : key[0],
-                    'manga_id' : key[1],
-                    'genres' : [{'genre_id' : rating['genre_id'],'genre' : genre_map[rating['genre_id']]} for rating in val],
-                    'status' : val[0]['status'],
-                    'read_chapters' : val[0]['read_chapters'],
-                    'score' :  val[0]['score'],  'start_date_string' :  val[0]['start_date_string'],'end_date_string' :  val[0]['end_date_string']
-                    }
-                    for key, val in grouped_data.items()]
+    # Full entries: every column of the manga table, fetched in a second query to avoid name clashes with the entries columns
+    manga_ids = list({r["manga_id"] for r in ratings})
+    placeholders = ", ".join("?" for manga_id in manga_ids)
+    mangas = {}
+    for manga in conn.execute(f"SELECT * FROM manga WHERE manga_id IN ({placeholders})", manga_ids).fetchall():
+        mangas[manga["manga_id"]] = dict(manga, genres=[])
+    for genre in conn.execute(f"""SELECT mg.manga_id, mg.genre_id, g.genre_name FROM manga_genres mg LEFT JOIN genres g ON g.genre_id = mg.genre_id
+                                  WHERE mg.manga_id IN ({placeholders}) ORDER BY mg.genre_id""", manga_ids).fetchall():
+        mangas[genre["manga_id"]]["genres"].append({"genre_id" : genre["genre_id"], "genre_name" : genre["genre_name"]})
 
-            if full:
-                for entry in res :
-                    matching_entries = grouped_data[(entry['user_id'], entry['manga_id'])]
-                    entry['manga'] = {
-                        'manga_id' : entry['manga_id'],
-                        'title' : matching_entries[0]['title'],
-                        'title_other' : matching_entries[0]['title_other'],
-                        'media_type' : matching_entries[0]['media_type'],
-                        'genres' : entry.pop('genres'),
-                        'demographics' : matching_entries[0]['demographics'],
-                        'score' : matching_entries[0]['mean_score'],
-                        'scored_by' : matching_entries[0]['scored_by'],
-                        'rank' : matching_entries[0]['rank'],
-                        'popularity_rank' : matching_entries[0]['popularity_rank'],
-                        'members' : matching_entries[0]['members'],
-                        'favorites' : matching_entries[0]['favorites'],
-                        'publishing' : matching_entries[0]['publishing'],
-                        'published_from' : matching_entries[0]['published_from'],
-                        'published_to' : matching_entries[0]['published_to'],
-                        'chapters' : matching_entries[0]['chapters'],
-                        'volumes' : matching_entries[0]['volumes'],
-                        'url_img' : matching_entries[0]['url_img'],
-                        'synopsis' : matching_entries[0]['synopsis']
-                    }
-                    entry.pop('manga_id')
-
-        else:
-           res = [dict(r) for r in ratings]
-    else:
-        res = [dict(r) for r in ratings]
-
-    return ratings[0]['COUNT(*)'] if counting else res
+    for entry in ratings:
+        entry["manga"] = mangas[entry.pop("manga_id")]
+    return ratings
 
 def query_genres(conn, genre_id:int|None=None, counting:bool=False) -> list | int:
     """
-        Method to query for a manga rows from the database.
+        Method to query for genre rows from the database.
 
         :param genre_id: id of the genre searched
-        :type manga_id: int | None
+        :type genre_id: int | None
 
         :param counting: boolean variable to indicate if the query should return the count of result or not
-        :type genres: bool
-    
-        :return: List of the manga(s) queried or count
+        :type counting: bool
+
+        :return: List of the genre(s) queried or count
         :rtype: list | int
+
+        :raises GenreNotFoundException: if a genre id is given and doesn't exist
     """
 
     target = "COUNT(*)" if counting else "*"
     query = f"SELECT {target} FROM genres"
 
     constraints = Where()
-    constraints.add("genre_id = ?",genre_id)
+    constraints.add("genre_id = ?", genre_id)
 
     if not(constraints.empty()):
         query += constraints.sql()
 
-    genres = conn.execute(query, tuple(constraints.params)).fetchall()
-
-    if genres is not None :
-        return genres[0]['COUNT(*)'] if counting else [dict(r) for r in genres]
-    else:
+    if genre_id is not None and conn.execute("SELECT 1 FROM genres WHERE genre_id = ?", (genre_id,)).fetchone() is None:
         raise GenreNotFoundException
+
+    if counting:
+        return conn.execute(query, tuple(constraints.params)).fetchone()[0]
+
+    query += " ORDER BY genre_id"
+    return [dict(r) for r in conn.execute(query, tuple(constraints.params)).fetchall()]
 
 def query_manga(conn, manga_id:int|None=None, media_type:str|None=None, status:str|None=None, min_mean:int|None=None, max_mean:int|None=None,
                 #filter triggering
                 genres:list | None=None, full:bool=False,
                 #data manip
-                limit:int|None=None, offset:int|None=None, counting:bool=False) -> None:
+                limit:int|None=None, offset:int|None=None, counting:bool=False) -> list | int:
 
     """
         Method to query for a manga rows from the database.
@@ -390,7 +368,7 @@ def query_manga(conn, manga_id:int|None=None, media_type:str|None=None, status:s
         :type manga_id: int | None
 
         :param media_type: type of the media(s) queried
-        :type media_type: int | None
+        :type media_type: str | None
 
         :param status: publishing status of the manga queried
         :type status: str | None
@@ -398,94 +376,83 @@ def query_manga(conn, manga_id:int|None=None, media_type:str|None=None, status:s
         :param min_mean: minimum mean thereshold applied to the query
         :type min_mean: int | None
 
-        :param min_mean: maximum mean thereshold applied to the query
-        :type min_mean: int | None
+        :param max_mean: maximum mean thereshold applied to the query
+        :type max_mean: int | None
 
-        :param genres: list of genres that the manga(s) should possess (This query imply a join between the manga and manga_genres tables)
+        :param genres: list of genre ids, the manga(s) must have at least one of them
         :type genres: list
 
-        :param full: boolean variable to indicate if every information from every tables should be fetched.
+        :param full: if True, each manga holds the list of its genres.
         :type full: bool
 
         :param counting: boolean variable to indicate if the query should return the count of result or not
-        :type genres: bool
+        :type counting: bool
 
-        :param limit: numerical limit for the likely answers
-        :type limit: int
-    
+        :param limit: maximum number of manga returned
+        :type limit: int | None
+
+        :param offset: number of manga skipped
+        :type offset: int | None
+
         :return: List of the manga(s) queried or count
         :rtype: list | int
+
+        :raises MangaNotFoundException: if a manga id is given and doesn't exist
     """
     if genres is None:
         genres = []
-    target = "COUNT(DISTINCT m.manga_id)" if counting else "*"
-    query = f"""SELECT {target} FROM manga m """
 
-    joins = []
-    constraints = []
-    genres_fetched = False
+    if offset is not None and limit is None: # SQLite needs a LIMIT to use an OFFSET
+        limit = OFFSET_DEFAULT_LIMIT
 
-    if genres != [] or full:
-        joins.append("JOIN manga_genres mg ON m.manga_id = mg.manga_id ")
-        genres_fetched = True
+    if manga_id is not None and conn.execute("SELECT 1 FROM manga WHERE manga_id = ?", (manga_id,)).fetchone() is None:
+        raise MangaNotFoundException
+
+    target = "COUNT(*)" if counting else "m.*"
+    query = f"SELECT {target} FROM manga m"
 
     constraints = Where()
-    constraints.add("m.status = ?", status)
     constraints.add("m.manga_id = ?", manga_id)
-    constraints.add("m.media = ?", media_type)
+    constraints.add("m.media_type = ?", media_type)
     constraints.add("m.status = ?", status)
     constraints.add("m.mean_score >= ?", min_mean)
     constraints.add("m.mean_score <= ?", max_mean)
-    constraints.add("({})".format(" OR ".join(["m.genre_id = ?" for i in range (len(genres))])), genres)
-
-    if joins:
-        query += " " + " ".join(joins)
+    constraints.add("m.manga_id IN (SELECT manga_id FROM manga_genres WHERE genre_id IN ({}))".format(", ".join("?" for genre in genres)), genres)
 
     if not(constraints.empty()):
         query += constraints.sql()
 
-    if not counting:
-        if limit is not None:
-            query += " LIMIT ?"
-            constraints.params.append(limit)
-
-        if offset is not None:
-            query += " OFFSET ?"
-            constraints.params.append(offset)
-
-    mangas = conn.execute(query, tuple(constraints.params)).fetchall()
-
-    if mangas == []:
-        raise  MangaNotFoundException
-
     if counting:
-        res = next(iter(dict(mangas[0]).values())) # There's only one var in the table in that case
-        return res
+        return conn.execute(query, tuple(constraints.params)).fetchone()[0]
 
-    if genres_fetched:
-        grouped_data = defaultdict(list)
+    query += " ORDER BY m.manga_id"
+    if limit is not None:
+        query += " LIMIT ?"
+        constraints.params.append(limit)
+
+    if offset is not None:
+        query += " OFFSET ?"
+        constraints.params.append(offset)
+
+    mangas = [dict(manga) for manga in conn.execute(query, tuple(constraints.params)).fetchall()]
+
+    if full:
+        mangas_per_id = {manga["manga_id"] : manga for manga in mangas}
+        manga_ids = list(mangas_per_id)
         for manga in mangas:
-            grouped_data[manga['manga_id']].append(dict(manga))
+            manga["genres"] = []
+        for genre in conn.execute(f"""SELECT mg.manga_id, mg.genre_id, g.genre_name FROM manga_genres mg LEFT JOIN genres g ON g.genre_id = mg.genre_id
+                                      WHERE mg.manga_id IN ({", ".join("?" for manga_id in manga_ids)}) ORDER BY mg.genre_id""", manga_ids).fetchall():
+            mangas_per_id[genre["manga_id"]]["genres"].append({"genre_id" : genre["genre_id"], "genre_name" : genre["genre_name"]})
 
-        genre_map = {genre['genre_id'] : genre['genre_name'] for genre in query_genres(conn)}
-
-        key = list(grouped_data.keys())
-        manga_vars = list(grouped_data[key[0]][0].keys()) # Collect the list of variables for the first manga found (among those that have been found)
-        manga_vars.remove('genre_id')
-        res = []
-        for manga_list in grouped_data.values():
-            unified_manga_entry = {var : manga_list[0][var] for var in manga_vars}
-            unified_manga_entry['genres'] = [{"genre_id" : manga["genre_id"], "genre_name" : genre_map[manga["genre_id"]]} for manga in manga_list]
-            mangas.append(unified_manga_entry)
-        return res
-
-    return [dict(manga) for manga in mangas]
+    return mangas
 
 def search_manga(conn, string:str, limit:int=15):
     """
     Method to query for a manga title. The search query is currently really naïve.
-    
+
     The search manga currently uses a naïve search (assuming that the string isn't complete and in the middle of the string searched.)
+    Titles are searched in order (title, then title_english, then title_other): the first one matching returns.
 
     :param string: string of characters inputed to search for a manga
     :type string: str
@@ -498,9 +465,8 @@ def search_manga(conn, string:str, limit:int=15):
     """
     escaped = string.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     params = (f"%{escaped}%", limit)
-    req = "SELECT manga_id, title FROM manga WHERE title LIKE ? ESCAPE '\\' LIMIT ?"
     for title_type in ["title", "title_english", "title_other"]:
-        req = f"SELECT manga_id, title FROM manga WHERE {title_type} LIKE ? ESCAPE '\\' LIMIT ?"
+        req = f"SELECT manga_id, title FROM manga WHERE {title_type} LIKE ? ESCAPE '\\' ORDER BY manga_id LIMIT ?"
         output = conn.execute(req, params).fetchall()
 
         if output != []:
@@ -509,11 +475,11 @@ def search_manga(conn, string:str, limit:int=15):
 
 def search_user(conn, string:str, limit:int=15):
     """
-    Method to query for a manga title. The search query is currently really naïve.
-    
-    The search manga currently uses a naïve search (assuming that the string isn't complete and in the middle of the string searched.)
+    Method to query for a username. The search query is currently really naïve.
 
-    :param string: string of characters inputed to search for a manga
+    The search uses a naïve search (assuming that the string isn't complete and in the middle of the string searched.)
+
+    :param string: string of characters inputed to search for a user
     :type string: str
 
     :param limit: numerical limit for the likely answers
@@ -524,7 +490,7 @@ def search_user(conn, string:str, limit:int=15):
     """
     escaped = string.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     params = (f"%{escaped}%", limit)
-    req = "SELECT username FROM users WHERE username LIKE ? ESCAPE '\\' LIMIT ?"
+    req = "SELECT username FROM users WHERE username LIKE ? ESCAPE '\\' ORDER BY user_id LIMIT ?"
 
     rows = conn.execute(req, params).fetchall()
 

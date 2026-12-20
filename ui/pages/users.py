@@ -105,10 +105,10 @@ def server(input: Inputs, output: Outputs, session: Session):
             data = {'title' : [], 'y' : [], 'x' : []}
 
             for row_dict in user.to_dict(orient="records"):
-                if row_dict['manga']['score'] is not None:
+                if row_dict['manga']['mean_score'] is not None:
                     data['title'].append(row_dict['manga']['title'])
                     data['x'].append(row_dict['score'])
-                    data['y'].append(row_dict['manga']['score'])
+                    data['y'].append(row_dict['manga']['mean_score'])
 
             fig =  ScatterPlot(x=data['x'], y=data['y'], labelx="User ratings", labely="Manga score (mean)", hover_name="Manga Title",
                                hover=data['title'], title="User score vs mean score", xrange=[-0.2,10.2], yrange=[-0.2,10.2]).figure()

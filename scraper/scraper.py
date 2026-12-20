@@ -5,13 +5,11 @@ import re  #regex
 import signal
 import sqlite3
 import threading
-import time
 
 import requests
 from bs4 import BeautifulSoup
 
 from scraper import settings
-from shared.db_scheme import *
 
 logger = logging.getLogger(__name__)
 
@@ -30,28 +28,29 @@ class ScarceDataException(Exception):
 class ThreadError(Exception):
     pass
 
-# TODO : Setup tests (API + Scraper)
 # TODO : Add rule enforcement on values such as SLEEP Times, Users etc (non negative) -> Change impact Tests (make sure each variable checked is then chekced in the tests)
 # TODO : yaml file pre-commit that check ruff for errors.
 
 class Scraper:
 
-    def __init__(self, params : settings.ParametersScraper | None = None, session : requests.Session | None = None, conn : sqlite3.Connection | None = None):
+    def __init__(self, params : settings.ParametersScraper | None = None, session : requests.Session | None = None, *, conn : sqlite3.Connection):
         """Constructor method
         """
 
         self.params = params.model_dump() if params is not None else settings.ParametersScraper().model_dump()
-        self.conn = conn if conn is not None else sqlite3.connect(self.params["DB_PATH"], check_same_thread=False)
+        self.conn = conn
         self.cursor = self.conn.cursor()
         self.user_page_sleep = self.params["MIN_SLEEP"]
         self.MANGA_STATUS_CODE = {0: "Unknown", 1 : "Reading", 2 : "Completed", 3 : "On-Hold", 4 : "Dropped", 6 : "Plan to Read"} # Code on MAL for different entries statuses (Last checked : 27/06/26)
         self.MANGA_DISPLAY_LIMIT = 300 # limit of manga per page is 300 (when calling "https://myanimelist.net/mangalist/username/load.json")
+        self.MAX_RETRIES = 5 # retries of integrate_user on connection errors / rate limits before aborting
         self.session = session if session is not None else requests.Session()
         self.seen = set()
         self.added = set()
         self.SENTINEL = object()
+        self.current_name = None # name being integrated by thread B, dumped with the pending names if the scraper stops before it's added
         self.headers={
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": "Tsugiwa-scraper/1.0 (+https://github.com/Batmath/Tsugiwa)",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.5",
             "Accept-Encoding": "gzip, deflate, br",
@@ -115,7 +114,7 @@ class Scraper:
             """
             return tag.has_attr('href') and not tag.find('img') and re.compile("/profile").search(tag['href'])
 
-        time.sleep(sleep_time)
+        self.container_stop_signal.wait(sleep_time)
         target_page = "https://myanimelist.net/users.php"
 
         page_text = self.fetch_html(target_page)
@@ -143,7 +142,7 @@ class Scraper:
         def is_friend_name(tag):
             return tag.has_attr('href') and tag.parent.has_attr('class') and "title" in tag.parent['class'] and re.compile("https://myanimelist.net/profile/").search(tag['href'])
 
-        time.sleep(sleep_time)
+        self.container_stop_signal.wait(sleep_time)
         target_page = f"https://myanimelist.net/profile/{name}/friends"
 
         page_text = self.fetch_html(target_page)
@@ -174,7 +173,7 @@ class Scraper:
         :return: Dictionary containing the users information (fields : username, gender, birthday, location, n_entries, friends)
         :rtype: dict
         """
-        time.sleep(sleep_time)
+        self.container_stop_signal.wait(sleep_time)
         target_page = f"https://myanimelist.net/profile/{name}"
 
         page_text = self.fetch_html(target_page)
@@ -257,7 +256,8 @@ class Scraper:
 
         n_offsets = n_entry//self.MANGA_DISPLAY_LIMIT
         for i in range(n_offsets+1):
-            time.sleep(sleep_time)
+            if self.container_stop_signal.wait(sleep_time):
+                break # stop requested: integrate_user rolls back the partial list
             target_page = f"https://myanimelist.net/mangalist/{name}/load.json"
             req_json = self.fetch_json(target_page, params={"offset": i*self.MANGA_DISPLAY_LIMIT})
             data_list.append(req_json)
@@ -342,6 +342,8 @@ class Scraper:
         Method to dump pending usernames from previous scraper runs (usernames that were discovered and added to the dataset)
         """
         pending_users = []
+        if self.current_name is not None:
+            pending_users.append((self.current_name,))
         while not self.name_queue.empty():
             user = self.name_queue.get_nowait()
             if user is not self.SENTINEL:
@@ -356,8 +358,10 @@ class Scraper:
             raise
 
     def integrate_user(self, name, add_friends=True, sleep_time=1):
+        self.current_name = name
         success = False
-        while not success:
+        retries = 0
+        while not success and not self.container_stop_signal.is_set():
             try:
                 user_info = self.fetch_manga_profile(name, sleep_time=sleep_time)
                 friends = user_info.pop("friends") #user_info doesn't have friends anymore
@@ -378,44 +382,64 @@ class Scraper:
                             elif friend not in self.seen:
                                 self.seen.add(friend)
                                 self.name_queue.put(friend)
+                if self.container_stop_signal.is_set(): # stop requested mid-integration: data may be partial, current_name stays to be dumped
+                    self.conn.rollback()
+                    return
+
                 with self.lock:
                     self.added.add(name)
 
                 self.conn.commit()
+                self.current_name = None
                 success = True
 
             except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+                retries += 1
+                if retries > self.MAX_RETRIES:
+                    logger.error(f"[THREAD B] : Connection Error : {e} | Still failing after {self.MAX_RETRIES} retries, aborting")
+                    self.conn.rollback()
+                    raise
                 logger.error(f"[THREAD B] : Connection Error : {e} | Waiting for Connection...")
-                time.sleep(self.params['CONNECTION_ISSUES_SLEEP'])
+                self.container_stop_signal.wait(self.params['CONNECTION_ISSUES_SLEEP'])
                 self.conn.rollback()
 
             except (HTMLParsingException, ScarceDataException, PrivateListException) as e:
                     logger.error(f"[THREAD B] : Skiping user {name}, cause : \n \t{e}")
                     self.conn.rollback()
+                    self.current_name = None
                     return
 
             except sqlite3.IntegrityError as e:
                 logger.error(f"[THREAD B] : Database integrity violation on user {name}, aborting integration : \n \t{e}")
                 self.conn.rollback()
+                self.current_name = None
                 raise
 
             except requests.exceptions.HTTPError as e:
                 if (e.response.status_code == 429 or e.response.status_code == 403):
+                    retries += 1
+                    if retries > self.MAX_RETRIES:
+                        logger.error(f"[THREAD B] : Too Many Requests : Still rate limited after {self.MAX_RETRIES} retries, aborting")
+                        self.conn.rollback()
+                        raise
                     logger.error("[THREAD B] : Too Many Requests : Waiting before trying again...")
-                    time.sleep(self.params['RATE_LIMIT_SLEEP'])
+                    self.container_stop_signal.wait(self.params['RATE_LIMIT_SLEEP'])
                     self.conn.rollback()
                 elif (e.response.status_code == 404):
                     logger.error("[THREAD B] : Page not found : Skipping user")
                     self.conn.rollback()
+                    self.current_name = None
                     return
                 else:
                     logger.error(f"[THREAD B] : Uncharacterised HTTP Error ({e.response.status_code}) Abort user integration")
                     self.conn.rollback()
+                    self.current_name = None
                     raise
 
             except Exception as e:
                 logger.error(f"[THREAD B] : Uncharacterised Error ({e}) Abort integration")
                 self.conn.rollback()
+                self.current_name = None
                 raise
 
     def create_users(self, n_loaded):
@@ -427,7 +451,7 @@ class Scraper:
             :raises Exception: Unknown errors also leads to Thread A stopping
             """
             while not self.thread_A_stop_signal.is_set() and not self.container_stop_signal.is_set():
-                if len(self.added) >= self.params['MAX_USERS'] + n_loaded:
+                if len(self.added) > self.params['MAX_USERS'] + n_loaded:
                     break
                 try:
                     logger.debug(f"[THREAD A] : Current sleep time : {self.user_page_sleep}")
@@ -440,16 +464,16 @@ class Scraper:
 
                 except requests.exceptions.ConnectionError:
                     logger.error("[THREAD A] : Connection Error : Waiting for Connection...")
-                    time.sleep(self.params['CONNECTION_ISSUES_SLEEP'])
+                    self.container_stop_signal.wait(self.params['CONNECTION_ISSUES_SLEEP'])
 
                 except requests.exceptions.Timeout:
                     logger.error("[THREAD A] : Timeout Error : Waiting before trying again...")
-                    time.sleep(self.params['CONNECTION_ISSUES_SLEEP'])
+                    self.container_stop_signal.wait(self.params['CONNECTION_ISSUES_SLEEP'])
 
                 except requests.exceptions.HTTPError as e:
                     if e.response.status_code == 429  or e.response.status_code == 403:
                         logger.error("[THREAD A] : Too Many Requests : Waiting before trying again...")
-                        time.sleep(self.params['RATE_LIMIT_SLEEP'])
+                        self.container_stop_signal.wait(self.params['RATE_LIMIT_SLEEP'])
                     else:
                         logger.error(f"[THREAD A] : Unhandled HTTP error ({e.response.status_code} -> {e}) : Stopping Thread A")
                         self.name_queue.put(self.SENTINEL)
@@ -540,5 +564,9 @@ class Scraper:
             self.create_user_review_database()
 
 if __name__ == "__main__":
-    scraper_instance = Scraper()
-    scraper_instance.run()
+    params = settings.ParametersScraper()
+    conn = sqlite3.connect(params.DB_PATH, check_same_thread=False)
+    try:
+        Scraper(params=params, conn=conn).run()
+    finally:
+        conn.close()

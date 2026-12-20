@@ -1,0 +1,613 @@
+{
+  "users": [
+    {
+      "user_id": 282,
+      "username": "User4",
+      "gender": "Male",
+      "birthday": 2005,
+      "location": "France",
+      "entries": 2
+    },
+    {
+      "user_id": 755,
+      "username": "User8",
+      "gender": "Female",
+      "birthday": 1970,
+      "location": null,
+      "entries": 1
+    },
+    {
+      "user_id": 115,
+      "username": "User1",
+      "gender": "Female",
+      "birthday": 1972,
+      "location": null,
+      "entries": 2
+    },
+    {
+      "user_id": 760,
+      "username": "User3",
+      "gender": "Male",
+      "birthday": 1984,
+      "location": null,
+      "entries": 4
+    }
+  ],
+  "manga": [
+    {
+      "manga_id": 1,
+      "title": "Monster",
+      "title_english": "Monster",
+      "title_other": "MONSTER",
+      "media_type": "Manga",
+      "demographics": "Seinen",
+      "mean_score": 9.17,
+      "scored_by": 117524,
+      "rank": 6,
+      "popularity_rank": 27,
+      "members": 290705,
+      "favorites": 23809,
+      "status": "Finished",
+      "publishing": 0,
+      "published_from": "1994-12-05T00:00:00+00:00",
+      "published_to": "2001-12-20T00:00:00+00:00",
+      "chapters": 162,
+      "volumes": 18,
+      "url_img": "https://cdn.myanimelist.net/images/manga/3/258224.jpg",
+      "synopsis": "Kenzou Tenma, a renowned Japanese neurosurgeon working in post-war Germany, faces a difficult choice: to operate on Joha"
+    },
+    {
+      "manga_id": 2,
+      "title": "Berserk",
+      "title_english": "Berserk",
+      "title_other": "ベルセルク",
+      "media_type": "Manga",
+      "demographics": "Seinen",
+      "mean_score": 9.46,
+      "scored_by": 399826,
+      "rank": 1,
+      "popularity_rank": 1,
+      "members": 798519,
+      "favorites": 138077,
+      "status": "Publishing",
+      "publishing": 1,
+      "published_from": "1989-08-25T00:00:00+00:00",
+      "published_to": null,
+      "chapters": null,
+      "volumes": null,
+      "url_img": "https://cdn.myanimelist.net/images/manga/1/157897.jpg",
+      "synopsis": "Guts, a former mercenary now known as the Black Swordsman, is out for revenge. After a tumultuous childhood, he finally "
+    },
+    {
+      "manga_id": 3866,
+      "title": "Kuroshitsuji",
+      "title_english": "Black Butler",
+      "title_other": "黒執事",
+      "media_type": "Manga",
+      "demographics": "Shounen",
+      "mean_score": 8.42,
+      "scored_by": 67795,
+      "rank": 261,
+      "popularity_rank": 79,
+      "members": 171175,
+      "favorites": 16975,
+      "status": "Publishing",
+      "publishing": 1,
+      "published_from": "2006-09-16T00:00:00+00:00",
+      "published_to": null,
+      "chapters": null,
+      "volumes": null,
+      "url_img": "https://cdn.myanimelist.net/images/manga/3/248448.jpg",
+      "synopsis": "Tucked away in the English countryside lies the ominous manor of the Phantomhives, a family which has established itself"
+    },
+    {
+      "manga_id": 75989,
+      "title": "Boku no Hero Academia",
+      "title_english": "My Hero Academia",
+      "title_other": "僕のヒーローアカデミア",
+      "media_type": "Manga",
+      "demographics": "Shounen",
+      "mean_score": 7.95,
+      "scored_by": 242759,
+      "rank": 1082,
+      "popularity_rank": 11,
+      "members": 474888,
+      "favorites": 27628,
+      "status": "Finished",
+      "publishing": 0,
+      "published_from": "2014-07-07T00:00:00+00:00",
+      "published_to": "2024-08-05T00:00:00+00:00",
+      "chapters": 432,
+      "volumes": 42,
+      "url_img": "https://cdn.myanimelist.net/images/manga/1/209370.jpg",
+      "synopsis": "One day, a four-year-old boy came to a sudden realization: the world is not fair. Eighty percent of the world's populati"
+    },
+    {
+      "manga_id": 91941,
+      "title": "Made in Abyss",
+      "title_english": "Made in Abyss",
+      "title_other": "メイドインアビス",
+      "media_type": "Manga",
+      "demographics": null,
+      "mean_score": 8.73,
+      "scored_by": 61198,
+      "rank": 74,
+      "popularity_rank": 63,
+      "members": 185171,
+      "favorites": 10966,
+      "status": "Publishing",
+      "publishing": 1,
+      "published_from": "2012-10-20T00:00:00+00:00",
+      "published_to": null,
+      "chapters": null,
+      "volumes": null,
+      "url_img": "https://cdn.myanimelist.net/images/manga/3/161645.jpg",
+      "synopsis": "The Abyss, a hole of unprecedented depth—one young girl and a robot brave its dangers to find the truth.\n\nThe town of Or"
+    },
+    {
+      "manga_id": 104565,
+      "title": "Tokyo卍Revengers",
+      "title_english": "Tokyo Revengers",
+      "title_other": "東京卍リベンジャーズ",
+      "media_type": "Manga",
+      "demographics": "Shounen",
+      "mean_score": 7.71,
+      "scored_by": 141983,
+      "rank": 2050,
+      "popularity_rank": 32,
+      "members": 251776,
+      "favorites": 15686,
+      "status": "Finished",
+      "publishing": 0,
+      "published_from": "2017-03-01T00:00:00+00:00",
+      "published_to": "2022-11-16T00:00:00+00:00",
+      "chapters": 279,
+      "volumes": 31,
+      "url_img": "https://cdn.myanimelist.net/images/manga/3/196272.jpg",
+      "synopsis": "Takemichi Hanagaki's life is at an all-time low. Just when he thought it could not get worse, he finds out that Hinata T"
+    },
+    {
+      "manga_id": 107500,
+      "title": "Munou na Nana",
+      "title_english": "Talentless Nana",
+      "title_other": "無能なナナ",
+      "media_type": "Manga",
+      "demographics": "Shounen",
+      "mean_score": 7.49,
+      "scored_by": 10366,
+      "rank": 3577,
+      "popularity_rank": 689,
+      "members": 30950,
+      "favorites": 813,
+      "status": "Publishing",
+      "publishing": 1,
+      "published_from": "2016-05-12T00:00:00+00:00",
+      "published_to": null,
+      "chapters": null,
+      "volumes": null,
+      "url_img": "https://cdn.myanimelist.net/images/manga/3/274069.jpg",
+      "synopsis": "Upon an isolated island lies a school that houses the future heroes of the world. The student body, composed only of ind"
+    },
+    {
+      "manga_id": 112236,
+      "title": "86",
+      "title_english": "86: Eighty-Six",
+      "title_other": "86―エイティシックス―",
+      "media_type": "Manga",
+      "demographics": "Seinen",
+      "mean_score": 7.71,
+      "scored_by": 1742,
+      "rank": 1998,
+      "popularity_rank": 2742,
+      "members": 9298,
+      "favorites": 140,
+      "status": "Discontinued",
+      "publishing": 0,
+      "published_from": "2018-02-16T00:00:00+00:00",
+      "published_to": "2021-05-07T00:00:00+00:00",
+      "chapters": 19,
+      "volumes": 3,
+      "url_img": "https://cdn.myanimelist.net/images/manga/3/212358.jpg",
+      "synopsis": "For many years, the Republic of San Magnolia has been at war with the neighboring Giadian Empire. Faced with the relentl"
+    },
+    {
+      "manga_id": 127699,
+      "title": "Secret Alliance",
+      "title_english": "Secret Alliance",
+      "title_other": "시크릿 동맹",
+      "media_type": "Manhwa",
+      "demographics": null,
+      "mean_score": 7.45,
+      "scored_by": 2980,
+      "rank": 3841,
+      "popularity_rank": 4250,
+      "members": 6042,
+      "favorites": 189,
+      "status": "Finished",
+      "publishing": 0,
+      "published_from": "2019-07-05T00:00:00+00:00",
+      "published_to": "2020-03-28T00:00:00+00:00",
+      "chapters": 45,
+      "volumes": null,
+      "url_img": "https://cdn.myanimelist.net/images/manga/1/259617.jpg",
+      "synopsis": "Eun Sian, otherwise known as Shanshan by her good friend Hyunee, is popular with all the girls at school. Which would be"
+    },
+    {
+      "manga_id": 146914,
+      "title": "Maria Children",
+      "title_english": null,
+      "title_other": "少女戎機 〈マリアチルドレン〉",
+      "media_type": "Manga",
+      "demographics": "Seinen",
+      "mean_score": 7.07,
+      "scored_by": 258,
+      "rank": 8739,
+      "popularity_rank": 19312,
+      "members": 915,
+      "favorites": 8,
+      "status": "Finished",
+      "publishing": 0,
+      "published_from": "2022-04-27T00:00:00+00:00",
+      "published_to": "2024-01-26T00:00:00+00:00",
+      "chapters": 18,
+      "volumes": 3,
+      "url_img": "https://cdn.myanimelist.net/images/manga/2/268970.jpg",
+      "synopsis": null
+    }
+  ],
+  "genres": [
+    {
+      "genre_id": 1,
+      "genre_name": "Action"
+    },
+    {
+      "genre_id": 2,
+      "genre_name": "Adventure"
+    },
+    {
+      "genre_id": 6,
+      "genre_name": "Mythology"
+    },
+    {
+      "genre_id": 7,
+      "genre_name": "Mystery"
+    },
+    {
+      "genre_id": 8,
+      "genre_name": "Drama"
+    },
+    {
+      "genre_id": 10,
+      "genre_name": "Fantasy"
+    },
+    {
+      "genre_id": 13,
+      "genre_name": "Historical"
+    },
+    {
+      "genre_id": 14,
+      "genre_name": "Horror"
+    },
+    {
+      "genre_id": 22,
+      "genre_name": "Romance"
+    },
+    {
+      "genre_id": 23,
+      "genre_name": "School"
+    },
+    {
+      "genre_id": 24,
+      "genre_name": "Sci-Fi"
+    },
+    {
+      "genre_id": 31,
+      "genre_name": "Super Power"
+    },
+    {
+      "genre_id": 37,
+      "genre_name": "Supernatural"
+    },
+    {
+      "genre_id": 38,
+      "genre_name": "Military"
+    },
+    {
+      "genre_id": 40,
+      "genre_name": "Psychological"
+    },
+    {
+      "genre_id": 44,
+      "genre_name": "Crossdressing"
+    },
+    {
+      "genre_id": 45,
+      "genre_name": "Suspense"
+    },
+    {
+      "genre_id": 46,
+      "genre_name": "Award Winning"
+    },
+    {
+      "genre_id": 50,
+      "genre_name": "Adult Cast"
+    },
+    {
+      "genre_id": 55,
+      "genre_name": "Delinquents"
+    },
+    {
+      "genre_id": 58,
+      "genre_name": "Gore"
+    },
+    {
+      "genre_id": 64,
+      "genre_name": "Love Polygon"
+    },
+    {
+      "genre_id": 79,
+      "genre_name": "Time Travel"
+    }
+  ],
+  "manga_genres": [
+    {
+      "manga_id": 1,
+      "genre_id": 7
+    },
+    {
+      "manga_id": 1,
+      "genre_id": 8
+    },
+    {
+      "manga_id": 1,
+      "genre_id": 40
+    },
+    {
+      "manga_id": 1,
+      "genre_id": 46
+    },
+    {
+      "manga_id": 1,
+      "genre_id": 50
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 1
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 2
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 8
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 10
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 14
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 38
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 40
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 46
+    },
+    {
+      "manga_id": 2,
+      "genre_id": 58
+    },
+    {
+      "manga_id": 3866,
+      "genre_id": 1
+    },
+    {
+      "manga_id": 3866,
+      "genre_id": 6
+    },
+    {
+      "manga_id": 3866,
+      "genre_id": 7
+    },
+    {
+      "manga_id": 3866,
+      "genre_id": 10
+    },
+    {
+      "manga_id": 3866,
+      "genre_id": 13
+    },
+    {
+      "manga_id": 3866,
+      "genre_id": 37
+    },
+    {
+      "manga_id": 75989,
+      "genre_id": 1
+    },
+    {
+      "manga_id": 75989,
+      "genre_id": 23
+    },
+    {
+      "manga_id": 75989,
+      "genre_id": 31
+    },
+    {
+      "manga_id": 91941,
+      "genre_id": 2
+    },
+    {
+      "manga_id": 91941,
+      "genre_id": 8
+    },
+    {
+      "manga_id": 91941,
+      "genre_id": 10
+    },
+    {
+      "manga_id": 91941,
+      "genre_id": 24
+    },
+    {
+      "manga_id": 104565,
+      "genre_id": 1
+    },
+    {
+      "manga_id": 104565,
+      "genre_id": 46
+    },
+    {
+      "manga_id": 104565,
+      "genre_id": 55
+    },
+    {
+      "manga_id": 104565,
+      "genre_id": 79
+    },
+    {
+      "manga_id": 107500,
+      "genre_id": 31
+    },
+    {
+      "manga_id": 107500,
+      "genre_id": 40
+    },
+    {
+      "manga_id": 107500,
+      "genre_id": 45
+    },
+    {
+      "manga_id": 112236,
+      "genre_id": 1
+    },
+    {
+      "manga_id": 112236,
+      "genre_id": 8
+    },
+    {
+      "manga_id": 112236,
+      "genre_id": 38
+    },
+    {
+      "manga_id": 127699,
+      "genre_id": 8
+    },
+    {
+      "manga_id": 127699,
+      "genre_id": 22
+    },
+    {
+      "manga_id": 127699,
+      "genre_id": 40
+    },
+    {
+      "manga_id": 127699,
+      "genre_id": 44
+    },
+    {
+      "manga_id": 127699,
+      "genre_id": 64
+    },
+    {
+      "manga_id": 146914,
+      "genre_id": 8
+    },
+    {
+      "manga_id": 146914,
+      "genre_id": 24
+    }
+  ],
+  "entries": [
+    {
+      "user_id": 282,
+      "manga_id": 2,
+      "status": "Dropped",
+      "read_chapters": 0,
+      "score": 9,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 282,
+      "manga_id": 91941,
+      "status": "Reading",
+      "read_chapters": 70,
+      "score": 7,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 755,
+      "manga_id": 3866,
+      "status": "Reading",
+      "read_chapters": 152,
+      "score": 9,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 115,
+      "manga_id": 75989,
+      "status": "Reading",
+      "read_chapters": 275,
+      "score": null,
+      "start_date_string": "12-09-22",
+      "end_date_string": null
+    },
+    {
+      "user_id": 115,
+      "manga_id": 104565,
+      "status": "Completed",
+      "read_chapters": 279,
+      "score": null,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 760,
+      "manga_id": 107500,
+      "status": "Reading",
+      "read_chapters": 38,
+      "score": 8,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 760,
+      "manga_id": 112236,
+      "status": "Plan to Read",
+      "read_chapters": 0,
+      "score": null,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 760,
+      "manga_id": 127699,
+      "status": "Completed",
+      "read_chapters": 45,
+      "score": 9,
+      "start_date_string": null,
+      "end_date_string": null
+    },
+    {
+      "user_id": 760,
+      "manga_id": 146914,
+      "status": "Reading",
+      "read_chapters": 7,
+      "score": 8,
+      "start_date_string": null,
+      "end_date_string": null
+    }
+  ]
+}

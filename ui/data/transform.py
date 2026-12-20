@@ -10,7 +10,7 @@ def search_genre_count_entries(df):
     for row_dict in df.to_dict(orient="records"):
         for genre in row_dict['manga']['genres']:
 
-            genre_name = genre['genre']
+            genre_name = genre['genre_name']
             genres[genre_name] = genres.get(genre_name, 0) + 1
 
     genres = dict(sorted(genres.items(), key=lambda item: item[1]))
@@ -56,7 +56,7 @@ def filter_entries_genre(df, genre=None):
 
     res = []
     for row_dict in df.to_dict(orient="records"):
-        list_genres = [x['genre'] for x in row_dict["manga"]["genres"]]
+        list_genres = [x['genre_name'] for x in row_dict["manga"]["genres"]]
         if genre in list_genres:
             res.append(row_dict)
     return pd.DataFrame(res)
@@ -65,7 +65,7 @@ def get_genres_entries(df):
     genres = set()
     for row_dict in df.to_dict(orient="records"):
         for genre in row_dict['manga']['genres']:
-            genre_name = genre['genre']
+            genre_name = genre['genre_name']
             if genre_name not in genres:
                 genres.add(genre_name)
     return list(genres)
