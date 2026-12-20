@@ -351,7 +351,7 @@ class TestScraperDBInterraction:
 
         skip_errors = [scp.HTMLParsingException, scp.ScarceDataException, scp.PrivateListException]
 
-        with patch("time.sleep") as mock_sleep, \
+        with patch.object(scp_db.container_stop_signal, "wait") as mock_sleep, \
             patch.object(scp_db, "fetch_manga_profile", side_effect=error) as mock_fetch_manga_profile, \
             patch.object(scp_db, "fetch_manga_list") as mock_fetch_manga_list:
             exception = error if type(error) == type else type(error)
@@ -419,7 +419,7 @@ class TestScraperDBInterraction:
         scp_db.user_page_sleep = 0
 
         scp_db.fetch_user_page = MagicMock(side_effect=fake_fetch)
-        with patch("time.sleep") as mock_sleep:
+        with patch.object(scp_db.container_stop_signal, "wait") as mock_sleep:
             scp_db.create_users(len(scp_db.seen))
 
         qsize = scp_db.name_queue.qsize()
@@ -456,7 +456,7 @@ class TestScraperDBInterraction:
         scp_db.fetch_user_page = MagicMock()
         scp_db.params["MAX_USERS"] = 0
         with patch.object(scp_db, "fetch_user_page") as mock_fetch_user:
-            scp_db.create_users(len(scp_db.added))
+            scp_db.create_users(len(scp_db.added) - 1)
 
         names = []
         qsize = scp_db.name_queue.qsize()
