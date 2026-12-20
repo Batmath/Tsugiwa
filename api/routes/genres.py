@@ -1,8 +1,9 @@
+import sqlite3
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.database import *
+from api.database import GenreNotFoundException, get_db, query_genres
 
 Conn = Annotated[sqlite3.Connection, Depends(get_db)]
 

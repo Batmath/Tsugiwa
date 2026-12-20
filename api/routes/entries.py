@@ -1,8 +1,14 @@
+import sqlite3
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.database import *
+from api.database import (
+    MangaNotFoundException,
+    UserNotFoundException,
+    get_db,
+    query_ratings,
+)
 
 Conn = Annotated[sqlite3.Connection, Depends(get_db)]
 

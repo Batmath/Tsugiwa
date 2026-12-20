@@ -5,7 +5,7 @@ import uvicorn
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from api.database import *
+from api.database import get_db, param, query_ratings, query_users
 from api.routes import entries, genres, manga, users
 
 app = FastAPI()
